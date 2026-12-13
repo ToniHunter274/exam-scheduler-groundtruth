@@ -1,0 +1,21 @@
+name: ground-truth
+on: [push, workflow_dispatch]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile once for Java 7 bytecode (inside a JDK 7 image)
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD:/w" -w /w openjdk:7-jdk javac -d out src/ExamScheduler.java
+      - name: Run in each base image
+        run: |
+          mkdir -p results
+          for img in tomcat:8.0-jre7 tomcat:7.0-jre8 tomcat:8.0-jre8 openjdk:7-jre; do
+            echo "=== $img ===" | tee -a results/SUMMARY.md
+            docker run --rm -v "$PWD:/w" -w /w "$img" java -cp out ExamScheduler data/courses.txt data/conflicts.csv | tee -a results/SUMMARY.md
+            echo | tee -a results/SUMMARY.md
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: results, path: results/SUMMARY.md }
