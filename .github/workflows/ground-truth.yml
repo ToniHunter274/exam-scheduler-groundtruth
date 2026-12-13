@@ -19,11 +19,5 @@ jobs:
             docker run --rm -v "$PWD:/w" -w /w "$img" java -cp out ExamScheduler data/courses.txt data/conflicts.csv | tee -a results/SUMMARY.md
             echo | tee -a results/SUMMARY.md
           done
-      - uses: actions/setup-java@v4
-        with: { distribution: zulu, java-version: '7' }
-      - name: Cross-check on Azul Zulu 7 (runner)
-        run: |
-          echo "=== zulu 7 on runner ===" | tee -a results/SUMMARY.md
-          java -cp out ExamScheduler data/courses.txt data/conflicts.csv | tee -a results/SUMMARY.md
       - uses: actions/upload-artifact@v4
         with: { name: results, path: results/SUMMARY.md }
