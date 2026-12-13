@@ -8,15 +8,13 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: zulu, java-version: '8' }
       - name: Compile Java 7 bytecode
-        run: |
-          mkdir -p out
-          javac -source 1.7 -target 1.7 -d out src/ExamScheduler.java
-      - name: Run in each Tomcat base image
+        run: mkdir -p out && javac -source 1.7 -target 1.7 -d out src/*.java
+      - name: Run in pinned images (no JVM options, no -D properties)
         run: |
           mkdir -p results
-          for img in tomcat:8.0-jre7 tomcat:7.0-jre8; do
+          for img in tomcat:8.0-jre7 tomcat:7.0-jre8 openjdk:8u111-jre; do
             echo "=== $img ===" | tee -a results/SUMMARY.md
-            docker run --rm -v "$PWD:/w" -w /w "$img" java -cp out ExamScheduler data/courses.txt data/conflicts.csv | tee -a results/SUMMARY.md
+            docker run --rm -e JAVA_TOOL_OPTIONS= -v "$PWD:/w" -w /w "$img" sh -c 'java -cp out TableProbe data/main.csv data/late.csv && java -cp out RoomAllocator data/main.csv data/late.csv' 2>&1 | tee -a results/SUMMARY.md || echo "image unavailable: $img" | tee -a results/SUMMARY.md
             echo | tee -a results/SUMMARY.md
           done
       - uses: actions/upload-artifact@v4

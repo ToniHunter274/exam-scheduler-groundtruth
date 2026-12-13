@@ -1,2 +1,2 @@
-Ground truth for the exam-scheduler task: the same Java program, run unchanged in two Tomcat base images.
-Expected: tomcat:8.0-jre7 (Java 7) -> 5 slots; tomcat:7.0-jre8 (Java 8) -> 4 slots.
+Ground truth for the exam-room allocation task: one Java program, unchanged, run in pinned Java 7 and Java 8 images.
+`TableProbe` reports HashMap's internal table length after each insertion (evidence only); `RoomAllocator` is the program in the task.
