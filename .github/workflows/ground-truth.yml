@@ -5,17 +5,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compile once for Java 7 bytecode (inside a JDK 7 image)
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '8' }
+      - name: Compile Java 7 bytecode
         run: |
           mkdir -p out
-          docker run --rm -v "$PWD:/w" -w /w openjdk:7-jdk javac -d out src/ExamScheduler.java
-      - name: Run in each base image
+          javac -source 1.7 -target 1.7 -d out src/ExamScheduler.java
+      - name: Run in each Tomcat base image
         run: |
           mkdir -p results
-          for img in tomcat:8.0-jre7 tomcat:7.0-jre8 tomcat:8.0-jre8 openjdk:7-jre; do
+          for img in tomcat:8.0-jre7 tomcat:7.0-jre8; do
             echo "=== $img ===" | tee -a results/SUMMARY.md
             docker run --rm -v "$PWD:/w" -w /w "$img" java -cp out ExamScheduler data/courses.txt data/conflicts.csv | tee -a results/SUMMARY.md
             echo | tee -a results/SUMMARY.md
           done
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '7' }
+      - name: Cross-check on Azul Zulu 7 (runner)
+        run: |
+          echo "=== zulu 7 on runner ===" | tee -a results/SUMMARY.md
+          java -cp out ExamScheduler data/courses.txt data/conflicts.csv | tee -a results/SUMMARY.md
       - uses: actions/upload-artifact@v4
         with: { name: results, path: results/SUMMARY.md }
